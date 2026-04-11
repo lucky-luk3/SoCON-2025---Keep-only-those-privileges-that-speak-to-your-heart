@@ -25,9 +25,10 @@ Create a realistic Active Directory dataset in SharpHound output format that sim
 | Document | Description |
 |---|---|
 | [01 - Company Profile and Structure](01-company-profile-and-structure.md) | Fictional company definition, OU tree, naming conventions, user population, sites |
-| [02 - Attack Paths Catalog](02-attack-paths-catalog.md) | 23 attack paths across 11 categories (Kerberoast, ACL abuse, delegation, group nesting, AD CS, sessions, DCSync, GPO, trusts, LAPS, shadow admins) |
-| [03 - Misconfigurations by Design](03-misconfigurations-by-design.md) | 14 misconfiguration categories with specific objects, detection guidance, and a compound heat map |
+| [02 - Attack Paths Catalog](02-attack-paths-catalog.md) | 51 attack paths across 14 categories with convergent paths and choke points |
+| [03 - Misconfigurations by Design](03-misconfigurations-by-design.md) | 18 misconfiguration categories with specific objects, detection guidance, and a compound heat map |
 | [04 - SharpHound Output Mapping](04-sharphound-output-mapping.md) | JSON schema reference for all 7 SharpHound files, SID assignment plan, and phased data generation strategy |
+| [05 - Convergent Paths and Choke Points](05-convergent-paths-and-choke-points.md) | 6 choke points where multiple paths converge, 7 multi-path IT admins with 3-5 paths each |
 
 ---
 
@@ -38,13 +39,15 @@ Create a realistic Active Directory dataset in SharpHound output format that sim
 | Total users | ~2,700 |
 | Total computers | ~3,200 |
 | Total groups | ~350 |
-| Total attack paths | 42 |
-| -- Paths to Domain Admin | 13 |
-| -- Paths to object control (no DA) | 20 |
-| -- Paths to GPOs | 9 |
-| Attack path categories | 13 |
+| Total attack paths | 51 |
+| -- Paths to Domain Admin | 16 |
+| -- Paths to object control (no DA) | 25 |
+| -- Paths to GPOs | 10 |
+| Attack path categories | 14 |
 | Misconfiguration types | 18 |
-| Named users with path to DA | ~15 individuals |
+| Convergent choke points | 6 |
+| Multi-path IT admins (3+ paths each) | 7 |
+| Named users with path to DA | ~20 individuals |
 | Users with path to DA via groups | ~350+ |
 | Hops range | 1 to 5+ |
 
@@ -67,6 +70,7 @@ Create a realistic Active Directory dataset in SharpHound output format that sim
 | Shadow Admins | 2 | WriteAccountRestrictions, AddKeyCredentialLink |
 | Object Control (no DA) | 11 | User-to-user, user-to-server, group-to-group control |
 | Service Account Blast Radius | 3 | SCCM, monitoring, backup service over-privilege |
+| Convergent / Choke Point Paths | 9 | New connections creating shared nodes across independent paths |
 
 ---
 
@@ -190,10 +194,39 @@ Create a realistic Active Directory dataset in SharpHound output format that sim
 
 ---
 
+## Choke Points (Convergent Attack Paths)
+
+These are nodes where fixing a single object eliminates multiple independent attack paths. See [05 - Convergent Paths](05-convergent-paths-and-choke-points.md) for full diagrams.
+
+| Choke Point | Type | Paths Through It | Fix |
+|---|---|---|---|
+| `m.chen-t1adm` | User (T1 Admin) | 4 paths to DA | Remove from Domain Admins |
+| `GRP-Server-SQL-Admins` | Group | 3 paths to all SQL servers | Fix ownership + ACLs + membership |
+| `APP-PAYMENT-01` | Computer | 3 paths to payment system | Fix ACLs (GenericWrite, GenericAll, ownership) |
+| `svc_monitoring_prod` | Service Account | 3 paths to password resets | Remove from GRP-Helpdesk-L2 |
+| `WKS-HQ-00142` | Computer | 3 paths to DA (via sessions) | Clear sessions + enforce tiered admin |
+| `GPO-SEC-WorkstationHardening` | GPO | 2 paths to 2,800 machines | Fix GPO ACLs |
+
+## Multi-Path IT Admins
+
+Users appearing across 3+ attack paths, making them high-value targets:
+
+| User | Paths | Highest Impact |
+|---|---|---|
+| `m.chen-t1adm` (Tier 1 DBA) | 5 | Domain Admin (DA membership + sessions on 2+ servers) |
+| `d.kowalski-t1adm` (Tier 1 App) | 4 | Tier 0 + Tier 2 mass (WriteDACL Tier 0 + GPO write) |
+| `l.fernandez` (IT Security) | 4 | DA + all SQL servers (security team over-access) |
+| `j.morrison-t0adm` (IT Director T0) | 3 | Domain Admin (sessions on Tier 2 workstations) |
+| `a.brooks` (Helpdesk L1) | 3 | DA via session chain (broad Tier 2 + LAPS on servers) |
+| `r.nakamura-t1adm` (Tier 1 Web) | 3 | GRP-IT-Users modification (sessions on 3 servers) |
+| `ext_accenture_rsingh` (Contractor) | 3 | DCSync (vendor nesting into AD Monitoring) |
+
+---
+
 ## Next Steps
 
 1. Review and approve this strategy
 2. Build the Python dataset generator (see doc 04, Implementation Approach)
 3. Generate the dataset
-4. Validate all 42 attack paths are traversable in BloodHound CE
+4. Validate all 51 attack paths are traversable in BloodHound CE
 5. Write companion analysis showing how the project's risk scoring notebook detects these paths

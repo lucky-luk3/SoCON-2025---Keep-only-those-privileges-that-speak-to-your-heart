@@ -761,63 +761,222 @@ cleaned the user's ACLs but NOT the ACLs on the GPO)
 
 ---
 
+## CATEGORY N: Convergent Paths (New Entries for Choke Points)
+
+These paths are new connections that create convergent attack paths through shared choke points. See `05-convergent-paths-and-choke-points.md` for the full convergence diagrams.
+
+### Oracle-Admins-Control-DBA-Admin: DBA Group Has GenericAll Over Fellow DBA Admin
+**Difficulty**: Moderate | **Hops**: 2
+
+```
+GRP-Oracle-Admins (5 members)
+  --[GenericAll]--> m.chen-t1adm
+
+m.chen-t1adm
+  --[MemberOf]--> Domain Admins
+  --> Domain Admin
+```
+
+**Narrative**: The Oracle DBA group was given GenericAll over the SQL DBA admin's Tier 1 account so they could manage cross-team admin accounts during on-call rotations. Since m.chen-t1adm is in Domain Admins, this creates a direct path from any Oracle DBA to DA.
+
+**Choke point**: m.chen-t1adm (4 paths converge here)
+
+---
+
+### IT-Security-WriteDACL-on-SQL-Admins: Security Team WriteDACL Over SQL Admins Group
+**Difficulty**: Moderate | **Hops**: 2
+
+```
+l.fernandez --[MemberOf]--> GRP-IT-Security
+  --[WriteDacl]--> GRP-Server-SQL-Admins
+
+GRP-Server-SQL-Admins
+  --[AdminTo]--> SQL-COREBANK-01, SQL-TRADING-01, SQL-REPORTING-01, SQL-RISK-01
+```
+
+**Narrative**: The security team was given WriteDACL on the SQL Admins group for "compliance review of DBA access." This means any security analyst can grant themselves or anyone else full control of all SQL servers.
+
+**Choke point**: GRP-Server-SQL-Admins (3 paths converge here)
+
+---
+
+### Security-ReadLAPS-on-Servers: Security Team ReadLAPSPassword on All Servers
+**Difficulty**: Common | **Hops**: 1
+
+```
+l.fernandez --[MemberOf]--> GRP-IT-Security
+  --[ReadLAPSPassword]--> All computers in OU=Servers
+
+(Read LAPS password for any server)
+  --[AdminTo]--> Any server with LAPS deployed
+```
+
+**Narrative**: The security team was given LAPS read access on all servers for "incident response." This gives any security analyst local admin on every server in the environment.
+
+**Multi-path user**: l.fernandez now appears in 4 paths
+
+---
+
+### Security-GenericWrite-on-IT-Users: Security Team GenericWrite Over IT Department Users
+**Difficulty**: Moderate | **Hops**: 1
+
+```
+l.fernandez --[MemberOf]--> GRP-IT-Security
+  --[GenericWrite]--> Users in OU=IT Department
+
+(Modify user attributes: set SPN for Kerberoasting, change logon script, etc.)
+  --> Targeted Kerberoast on any IT user
+  --> Modify logon scripts for code execution
+```
+
+**Narrative**: The security team was delegated GenericWrite on IT user accounts for "security investigations" -- the ability to disable accounts, reset passwords, and manage attributes during incident response. This also enables setting SPNs on any IT user (targeted Kerberoasting) or modifying logon scripts.
+
+**Multi-path user**: l.fernandez now appears in 4 paths
+
+---
+
+### SCCM-to-Monitoring-Server: SCCM Push Account Reaches Monitoring Infrastructure
+**Difficulty**: Moderate | **Hops**: 2
+
+```
+svc_sccm_push
+  --[GenericAll]--> MGMT-SIEM-01 (in OU=Servers, covered by misconfiguration)
+
+MGMT-SIEM-01
+  --[HasSession]--> svc_monitoring_prod
+
+svc_monitoring_prod
+  --[MemberOf]--> GRP-Helpdesk-L2
+  --[ForceChangePassword]--> OU=Corporate Users, OU=Executives
+```
+
+**Narrative**: The SCCM push account has GenericAll on all servers (misconfiguration -- should be workstations only). This includes the SIEM server, where the monitoring service account has an active session. The monitoring service account is in the helpdesk group (another misconfiguration), creating a chain from SCCM to password resets.
+
+**Choke point**: svc_monitoring_prod (3 paths converge here)
+
+---
+
+### ITOps-Indirect-to-HardeningGPO: IT Operations Chain to Workstation Hardening GPO
+**Difficulty**: Advanced | **Hops**: 3
+
+```
+GRP-IT-Operations
+  --[GenericAll]--> GRP-Backup-Operators
+  
+d.kowalski-t1adm --[MemberOf]--> GRP-Backup-Operators
+  --[GenericWrite]--> GPO-SEC-WorkstationHardening
+
+GPO-SEC-WorkstationHardening
+  --[GPLink]--> OU=HQ Workstations, OU=Branch Workstations, OU=Kiosk Terminals
+```
+
+**Narrative**: d.kowalski-t1adm was added to Backup-Operators during a one-time deployment and also granted GenericWrite on the workstation hardening GPO for that same deployment. Neither permission was revoked. IT Operations controls the Backup-Operators group, giving them an indirect path to d.kowalski-t1adm and from there to the GPO.
+
+**Choke point**: GPO-SEC-WorkstationHardening (2 paths converge here)
+**Multi-path user**: d.kowalski-t1adm now appears in 4 paths
+
+---
+
+### WebAdmin-AdminTo-MarketingServer: Web Admin Session on Marketing Server
+**Difficulty**: Common | **Hops**: 1
+
+```
+r.nakamura-t1adm
+  --[AdminTo]--> WEB-MARKETING-01
+  --[HasSession on]--> WEB-MARKETING-01
+```
+
+**Narrative**: The web admin legitimately manages the marketing website server. His session there creates a path for anyone with GenericAll on WEB-MARKETING-01 (GRP-Marketing-Users, from misconfiguration M02) to harvest his credentials and pivot to his GenericWrite on GRP-IT-Users.
+
+**Multi-path user**: r.nakamura-t1adm now appears in 3 paths
+
+---
+
+### WebAdmin-Session-on-SharePoint: Web Admin Session on SharePoint Server
+**Difficulty**: Moderate | **Hops**: 1
+
+```
+r.nakamura-t1adm
+  --[HasSession on]--> APP-SHAREPOINT-01
+
+(Reachable via SharePoint-WriteDACL-to-Tier0 path)
+  s.okafor --> GRP-SharePoint-Admins --> AdminTo APP-SHAREPOINT-01
+    --[HasSession]--> r.nakamura-t1adm
+    --> GenericWrite on GRP-IT-Users (~250 members)
+```
+
+**Narrative**: The web admin manages the SharePoint web tier and has a session there. This means the SharePoint-WriteDACL attack path can harvest r.nakamura-t1adm's credentials, pivoting from SharePoint admin access to GenericWrite on the entire IT users group.
+
+**Multi-path user**: r.nakamura-t1adm now appears in 3 paths
+
+---
+
 ## Attack Path Summary Matrix
 
 ### By Target Type
 
-#### Paths to Domain Admin (13 paths, ~15 named users, ~350+ via group membership)
+#### Paths to Domain Admin (16 paths, ~20 named users, ~350+ via group membership)
 
-| Path Name | Entry Point(s) | Hops | Method |
+| Path Name | Entry Point(s) | Hops | Method | Choke Point |
+|---|---|---|---|---|
+| Kerberoast-SQL-to-DA | j.patel, GRP-Helpdesk-L1 | 3 | Kerberoast → session harvest | m.chen-t1adm |
+| Oracle-Admins-Control-DBA-Admin | GRP-Oracle-Admins | 2 | GenericAll on DBA admin → DA | m.chen-t1adm |
+| SharePoint-WriteDACL-to-Tier0 | s.okafor, GRP-Marketing-Users | 4 | WriteDACL nesting → Tier 0 | d.kowalski-t1adm |
+| SecurityTeam-WriteOwner-AuditGPO-to-DA | l.fernandez, GRP-IT-Security | 4 | WriteOwner GPO → DC code exec | -- |
+| FileServer-Unconstrained-Delegation | Admins of FS-HQ-01 | 2 | Unconstrained delegation TGT capture | -- |
+| Backup-Constrained-Delegation-to-DC | svc_backup_agent | 2 | Constrained delegation to DC CIFS | -- |
+| Operations-Deep-Nesting-to-BuiltinAdmin | r.martinez, GRP-Operations-Managers | 5 | Deep nesting → BUILTIN\Admins | -- |
+| CertTemplate-ESC1-SAN-Abuse | GRP-IT-Users (~250 users) | 2 | ESC1 cert template SAN | -- |
+| CertTemplate-ESC4-WriteDACL | k.tanaka, GRP-Dev-Users | 3 | ESC4 template WriteDACL → PKINIT | -- |
+| Workstation-Session-Hop-to-DA | a.brooks, GRP-Workstation-Admins-HQ | 3 | Session hopping workstations | WKS-HQ-00142 |
+| Stale-ADConnect-DCSync | svc_adconnect_old | 1 | Orphaned DCSync | -- |
+| Contractor-Group-Chain-to-DCSync | ext_accenture_rsingh | 3 | Group chain → DCSync | -- |
+| ITOps-GPO-Write-to-DC-OU | GRP-IT-Operations | 2 | GPO GenericWrite → DC OU | -- |
+| PKI-Shadow-Credentials-on-DC | GRP-PKI-Operators | 2 | Shadow credentials on DC | -- |
+| Helpdesk-LAPS-to-DBA-Session | GRP-Helpdesk-L1 (LAPS on servers) | 2 | LAPS read → SQL server → DA session | m.chen-t1adm |
+| RDP-Branch-to-DBA-Session | p.nguyen (branch RDP chain) | 4 | RDP → branch server → DBA session → DA | m.chen-t1adm |
+
+#### Paths to Object Control Without DA (25 paths)
+
+| Path Name | Entry Point(s) | Target Object(s) | Choke Point |
 |---|---|---|---|
-| Kerberoast-SQL-to-DA | j.patel, GRP-Helpdesk-L1 | 3 | Kerberoast → session harvest |
-| SharePoint-WriteDACL-to-Tier0 | s.okafor, GRP-Marketing-Users | 4 | WriteDACL nesting → Tier 0 |
-| SecurityTeam-WriteOwner-AuditGPO-to-DA | l.fernandez, GRP-IT-Security | 4 | WriteOwner GPO → DC code exec |
-| FileServer-Unconstrained-Delegation | Admins of FS-HQ-01 | 2 | Unconstrained delegation TGT capture |
-| Backup-Constrained-Delegation-to-DC | svc_backup_agent | 2 | Constrained delegation to DC CIFS |
-| Operations-Deep-Nesting-to-BuiltinAdmin | r.martinez, GRP-Operations-Managers | 5 | Deep nesting → BUILTIN\Admins |
-| CertTemplate-ESC1-SAN-Abuse | GRP-IT-Users (~250 users) | 2 | ESC1 cert template SAN |
-| CertTemplate-ESC4-WriteDACL | k.tanaka, GRP-Dev-Users | 3 | ESC4 template WriteDACL → PKINIT |
-| Workstation-Session-Hop-to-DA | a.brooks, GRP-Workstation-Admins-HQ | 3 | Session hopping workstations |
-| Stale-ADConnect-DCSync | svc_adconnect_old | 1 | Orphaned DCSync |
-| Contractor-Group-Chain-to-DCSync | ext_accenture_rsingh | 3 | Group chain → DCSync |
-| ITOps-GPO-Write-to-DC-OU | GRP-IT-Operations | 2 | GPO GenericWrite → DC OU |
-| PKI-Shadow-Credentials-on-DC | GRP-PKI-Operators | 2 | Shadow credentials on DC |
+| Kerberoast-IIS-to-WebServer | Any auth user → svc_iis_portal | WEB-PORTAL-01, GRP-IT-Users | r.nakamura-t1adm |
+| Helpdesk-Resets-CFO-Password | a.johnson, GRP-Helpdesk-L2 | c.whitfield (CFO), OU=Finance | -- |
+| Stale-TmpAccount-Owns-SQLAdmins | tmp_migration2024 | GRP-Server-SQL-Admins, SQL servers | GRP-Server-SQL-Admins |
+| IT-Security-WriteDACL-on-SQL-Admins | l.fernandez, GRP-IT-Security | GRP-Server-SQL-Admins, SQL servers | GRP-Server-SQL-Admins |
+| Security-ReadLAPS-on-Servers | l.fernandez, GRP-IT-Security | All servers | -- |
+| Security-GenericWrite-on-IT-Users | l.fernandez, GRP-IT-Security | Users in OU=IT Department | -- |
+| Developer-RBCD-PaymentServer | e.singh, GRP-Dev-Users | APP-PAYMENT-01 | APP-PAYMENT-01 |
+| Developer-Owns-PromotedProdServer | h.yamamoto | APP-PAYMENT-01, dev servers | APP-PAYMENT-01 |
+| AppManager-Controls-AllAppServers | t.garcia, GRP-App-Owners | 4 app/web servers + GRP-App-Support | APP-PAYMENT-01 |
+| RDP-Branch-Lateral-to-SQL | p.nguyen, GRP-Helpdesk-L1 | SQL-COREBANK-01 | -- |
+| Contractor-Owns-Kiosk-GPO | b.rossi | GPO-APP-BranchKiosk, 200 kiosks | -- |
+| SIDHistory-CrossDomain-Escalation | migrated_admin | Cross-domain objects | -- |
+| Helpdesk-LAPS-Read-on-Servers | GRP-Helpdesk-L1 | All servers (LAPS) | -- |
+| HR-Liaison-RBCD-on-HRServers | GRP-HR-IT-Liaison | HR servers, employee PII | -- |
+| HR-Manager-Controls-IT-Users | n.williams, GRP-HR-Managers | Users in OU=IT Department | -- |
+| Finance-GenericWrite-PayrollServer | v.hernandez, GRP-Finance-Users | APP-PAYROLL-01 | -- |
+| BranchManager-Resets-ATM-ServiceAccount | g.thompson, GRP-Branch-Managers-BR1 | 300 branch users + svc_branch_atm | -- |
+| Helpdesk-AdminTo-All-Workstations | GRP-Helpdesk-L1 (15 users) | 2,800 workstations | -- |
+| DBA-Groups-Reset-BusinessUser-Passwords | GRP-Oracle-Admins, GRP-Server-SQL-Admins | DB servers + Finance/HR users | -- |
+| Splunk-Contractor-to-Monitoring-Infra | ext_splunk_jdoe | SIEM → svc_monitoring_prod | svc_monitoring_prod |
+| SCCM-to-Monitoring-Server | svc_sccm_push | SIEM → svc_monitoring_prod | svc_monitoring_prod |
+| SCCM-PushAccount-GenericAll-Servers | svc_sccm_push | All workstations + servers | -- |
+| ITDirector-Owns-Contractors-and-SVCs | j.morrison | 5 contractor/svc/tmp accounts | -- |
+| ITOps-Controls-Support-and-Backup-Groups | GRP-IT-Operations | GRP-App-Support, GRP-Backup-Operators | -- |
+| WebAdmin-Session-on-SharePoint | r.nakamura-t1adm session | GRP-IT-Users via r.nakamura-t1adm | r.nakamura-t1adm |
 
-#### Paths to Object Control Without DA (20 paths)
+#### Paths to GPOs (10 paths)
 
-| Path Name | Entry Point(s) | Target Object(s) | Type |
+| Path Name | Entry Point(s) | Target GPO | Choke Point |
 |---|---|---|---|
-| Kerberoast-IIS-to-WebServer | Any auth user → svc_iis_portal | WEB-PORTAL-01, GRP-IT-Users | Server, Group |
-| Helpdesk-Resets-CFO-Password | a.johnson, GRP-Helpdesk-L2 | c.whitfield (CFO), OU=Finance | User, OU |
-| Stale-TmpAccount-Owns-SQLAdmins | tmp_migration2024 | GRP-Server-SQL-Admins, SQL servers | Group, Servers |
-| Developer-RBCD-PaymentServer | e.singh, GRP-Dev-Users | APP-PAYMENT-01 | Server |
-| RDP-Branch-Lateral-to-SQL | p.nguyen, GRP-Helpdesk-L1 | SQL-COREBANK-01 | Server |
-| Contractor-Owns-Kiosk-GPO | b.rossi | GPO-APP-BranchKiosk, 200 kiosks | GPO, Computers |
-| SIDHistory-CrossDomain-Escalation | migrated_admin | Cross-domain objects | Various |
-| Helpdesk-LAPS-Read-on-Servers | GRP-Helpdesk-L1 | All servers (LAPS) | Servers |
-| HR-Liaison-RBCD-on-HRServers | GRP-HR-IT-Liaison | HR servers, employee PII | Servers |
-| HR-Manager-Controls-IT-Users | n.williams, GRP-HR-Managers | Users in OU=IT Department | Users |
-| Finance-GenericWrite-PayrollServer | v.hernandez, GRP-Finance-Users | APP-PAYROLL-01 | Server |
-| Developer-Owns-PromotedProdServer | h.yamamoto | APP-PAYMENT-01, dev servers | Servers |
-| BranchManager-Resets-ATM-ServiceAccount | g.thompson, GRP-Branch-Managers-BR1 | 300 branch users + svc_branch_atm | Users, SVC |
-| Helpdesk-AdminTo-All-Workstations | GRP-Helpdesk-L1 (15 users) | 2,800 workstations | Computers |
-| DBA-Groups-Reset-BusinessUser-Passwords | GRP-Oracle-Admins, GRP-Server-SQL-Admins | DB servers + Finance/HR users | Servers, Users |
-| AppManager-Controls-AllAppServers | t.garcia, GRP-App-Owners | 4 app/web servers + GRP-App-Support | Servers, Group |
-| Splunk-Contractor-to-Monitoring-Infra | ext_splunk_jdoe | SIEM, SYSLOG, SCCM servers | Servers |
-| SCCM-PushAccount-GenericAll-Servers | svc_sccm_push | All workstations + servers | Computers |
-| ITDirector-Owns-Contractors-and-SVCs | j.morrison | 5 contractor/svc/tmp accounts | Users |
-| ITOps-Controls-Support-and-Backup-Groups | GRP-IT-Operations | GRP-App-Support, GRP-Backup-Operators | Groups |
-
-#### Paths to GPOs (9 paths)
-
-| Path Name | Entry Point(s) | Target GPO | GPO Scope |
-|---|---|---|---|
-| SecurityTeam-WriteOwner-AuditGPO | GRP-IT-Security | GPO-SEC-AuditPolicy | OU=Tier 0 (DCs) |
-| ITOps-GenericWrite-DC-DeployGPO | GRP-IT-Operations | GPO-Tier0-SoftwareDeployment | OU=Domain Controllers |
-| Contractor-Owns-Kiosk-GPO | b.rossi (disabled) | GPO-APP-BranchKiosk | OU=Kiosk Terminals |
-| Developers-WriteDACL-SoftwareDeployGPO | GRP-Dev-Users (~40) | GPO-APP-SoftwareDeploy | Dev + HQ Workstations |
-| FinanceAdmins-Write-FinanceSoftwareGPO | GRP-Finance-Admins (3) | GPO-APP-FinanceSoftware | OU=Finance |
-| NetworkVendor-Writes-VPNConfigGPO | ext_paloalto_mwilson | GPO-SEC-VPNConfig | All Workstations |
-| Helpdesk-WriteOwner-PasswordPolicyGPO | GRP-Helpdesk-L2 | GPO-SEC-PasswordPolicy | Domain Root |
-| SCCM-Admins-FullControl-HardeningGPO | GRP-SCCM-Admins (4) | GPO-SEC-WorkstationHardening | All Workstations + Kiosks |
-| OrphanedDA-GenericWrite-DCLogonBannerGPO | m.petrov (regular user!) | GPO-SEC-DCLogonBanner | OU=Domain Controllers |
+| SecurityTeam-WriteOwner-AuditGPO | GRP-IT-Security | GPO-SEC-AuditPolicy | -- |
+| ITOps-GenericWrite-DC-DeployGPO | GRP-IT-Operations | GPO-Tier0-SoftwareDeployment | -- |
+| Contractor-Owns-Kiosk-GPO | b.rossi (disabled) | GPO-APP-BranchKiosk | -- |
+| Developers-WriteDACL-SoftwareDeployGPO | GRP-Dev-Users (~40) | GPO-APP-SoftwareDeploy | -- |
+| FinanceAdmins-Write-FinanceSoftwareGPO | GRP-Finance-Admins (3) | GPO-APP-FinanceSoftware | -- |
+| NetworkVendor-Writes-VPNConfigGPO | ext_paloalto_mwilson | GPO-SEC-VPNConfig | -- |
+| Helpdesk-WriteOwner-PasswordPolicyGPO | GRP-Helpdesk-L2 | GPO-SEC-PasswordPolicy | -- |
+| SCCM-Admins-FullControl-HardeningGPO | GRP-SCCM-Admins (4) | GPO-SEC-WorkstationHardening | GPO-SEC-WorkstationHardening |
+| ITOps-Indirect-to-HardeningGPO | GRP-IT-Operations → d.kowalski-t1adm | GPO-SEC-WorkstationHardening | GPO-SEC-WorkstationHardening |
+| OrphanedDA-GenericWrite-DCLogonBannerGPO | m.petrov (regular user!) | GPO-SEC-DCLogonBanner | -- |

@@ -14,7 +14,7 @@ This document defines all attack paths to embed in the dataset. Each path is cat
 
 ## CATEGORY A: Kerberoasting Chains
 
-### A1 - Classic Kerberoast to DA via Service Account
+### Kerberoast-SQL-to-DA: Classic Kerberoast to DA via Service Account
 **Difficulty**: Common | **Hops**: 3
 
 ```
@@ -36,7 +36,7 @@ SQL-COREBANK-01
 
 ---
 
-### A2 - Kerberoast via SPN on User Account
+### Kerberoast-IIS-to-WebServer: Kerberoast via SPN on User Account
 **Difficulty**: Common | **Hops**: 2
 
 ```
@@ -59,7 +59,7 @@ r.nakamura-t1adm
 
 ## CATEGORY B: ACL Abuse Chains
 
-### B1 - Helpdesk Password Reset to Executive Account
+### Helpdesk-Resets-CFO-Password: Helpdesk Password Reset to Executive Account
 **Difficulty**: Common | **Hops**: 2
 
 ```
@@ -77,7 +77,7 @@ c.whitfield (CFO)
 
 ---
 
-### B2 - WriteDACL Chain Through Nested Groups
+### SharePoint-WriteDACL-to-Tier0: WriteDACL Chain Through Nested Groups
 **Difficulty**: Moderate | **Hops**: 4
 
 ```
@@ -100,7 +100,7 @@ d.kowalski-t1adm
 
 ---
 
-### B3 - Owns Chain: Departing Admin Still Owns Critical Objects
+### Stale-TmpAccount-Owns-SQLAdmins: Departing Admin Still Owns Critical Objects
 **Difficulty**: Moderate | **Hops**: 3
 
 ```
@@ -119,7 +119,7 @@ tmp_migration2024
 
 ---
 
-### B4 - WriteOwner to DA via GPO
+### SecurityTeam-WriteOwner-AuditGPO-to-DA: WriteOwner to DA via GPO
 **Difficulty**: Advanced | **Hops**: 4
 
 ```
@@ -142,7 +142,7 @@ GPO-SEC-AuditPolicy
 
 ## CATEGORY C: Delegation Abuse
 
-### C1 - Unconstrained Delegation on Legacy Server
+### FileServer-Unconstrained-Delegation: Unconstrained Delegation on Legacy Server
 **Difficulty**: Common | **Hops**: 2
 
 ```
@@ -158,7 +158,7 @@ Any domain admin using file shares on FS-HQ-01
 
 ---
 
-### C2 - Constrained Delegation to CIFS on DC
+### Backup-Constrained-Delegation-to-DC: Constrained Delegation to CIFS on DC
 **Difficulty**: Moderate | **Hops**: 2
 
 ```
@@ -174,7 +174,7 @@ svc_backup_agent
 
 ---
 
-### C3 - Resource-Based Constrained Delegation (RBCD) via Machine Account Quota
+### Developer-RBCD-PaymentServer: Resource-Based Constrained Delegation (RBCD) via Machine Account Quota
 **Difficulty**: Advanced | **Hops**: 3
 
 ```
@@ -197,7 +197,7 @@ FAKEPC$
 
 ## CATEGORY D: Group Nesting Abuse
 
-### D1 - Deeply Nested Path to Domain Admins
+### Operations-Deep-Nesting-to-BuiltinAdmin: Deeply Nested Path to Domain Admins
 **Difficulty**: Moderate | **Hops**: 5 (nesting)
 
 ```
@@ -214,7 +214,7 @@ r.martinez (Operations Manager)
 
 ---
 
-### D2 - Circular Group Nesting
+### AppSupport-DBAccess-ITOps-Circular-Nesting: Circular Group Nesting
 **Difficulty**: Advanced | **Hops**: N/A (circular)
 
 ```
@@ -229,7 +229,7 @@ GRP-IT-Operations --[MemberOf]--> GRP-App-Support   <-- CIRCULAR
 
 ## CATEGORY E: Certificate Services (AD CS) Abuse
 
-### E1 - ESC1: Enrollee Supplies Subject Alternative Name
+### CertTemplate-ESC1-SAN-Abuse: Enrollee Supplies Subject Alternative Name
 **Difficulty**: Moderate | **Hops**: 2
 
 ```
@@ -245,7 +245,7 @@ Any user in GRP-IT-Users
 
 ---
 
-### E2 - ESC4: Vulnerable Certificate Template ACL
+### CertTemplate-ESC4-WriteDACL: Vulnerable Certificate Template ACL
 **Difficulty**: Advanced | **Hops**: 3
 
 ```
@@ -264,7 +264,7 @@ k.tanaka (Developer)
 
 ## CATEGORY F: Session Harvesting and Lateral Movement
 
-### F1 - Workstation Admin to DA via Session Hopping
+### Workstation-Session-Hop-to-DA: Workstation Admin to DA via Session Hopping
 **Difficulty**: Common | **Hops**: 3
 
 ```
@@ -291,7 +291,7 @@ j.morrison-t0adm
 
 ---
 
-### F2 - RDP Access Chain
+### RDP-Branch-Lateral-to-SQL: RDP Access Chain
 **Difficulty**: Common | **Hops**: 3
 
 ```
@@ -320,7 +320,7 @@ svc_corebank_prod
 
 ## CATEGORY G: DCSync and Replication Abuse
 
-### G1 - Orphaned DCSync Rights
+### Stale-ADConnect-DCSync: Orphaned DCSync Rights
 **Difficulty**: Moderate | **Hops**: 1
 
 ```
@@ -335,7 +335,7 @@ svc_adconnect_old
 
 ---
 
-### G2 - DCSync via Group Chain
+### Contractor-Group-Chain-to-DCSync: DCSync via Group Chain
 **Difficulty**: Advanced | **Hops**: 3
 
 ```
@@ -354,7 +354,7 @@ GRP-Directory-Replication
 
 ## CATEGORY H: GPO Abuse
 
-### H1 - GPO Applied to Tier 0 with Weak Permissions
+### ITOps-GPO-Write-to-DC-OU: GPO Applied to Tier 0 with Weak Permissions
 **Difficulty**: Moderate | **Hops**: 2
 
 ```
@@ -372,7 +372,7 @@ GPO-Tier0-SoftwareDeployment
 
 ---
 
-### H2 - GPO Edit Rights via Creator Ownership
+### Contractor-Owns-Kiosk-GPO: GPO Edit Rights via Creator Ownership
 **Difficulty**: Advanced | **Hops**: 2
 
 ```
@@ -393,7 +393,7 @@ GPO-APP-BranchKiosk
 
 ## CATEGORY I: Trust and SID History Abuse
 
-### I1 - SID History Injection (if multi-domain)
+### SIDHistory-CrossDomain-Escalation: SID History Injection (if multi-domain)
 **Difficulty**: Advanced | **Hops**: 1
 
 ```
@@ -410,7 +410,7 @@ migrated_admin (user from old domain migration)
 
 ## CATEGORY J: LAPS and Local Admin Abuse
 
-### J1 - LAPS Read Access Over-Delegation
+### Helpdesk-LAPS-Read-on-Servers: LAPS Read Access Over-Delegation
 **Difficulty**: Common | **Hops**: 2
 
 ```
@@ -430,7 +430,7 @@ GRP-Helpdesk-L1
 
 ## CATEGORY K: Shadow Admins and Hidden Paths
 
-### K1 - WriteAccountRestrictions Leading to RBCD
+### HR-Liaison-RBCD-on-HRServers: WriteAccountRestrictions Leading to RBCD
 **Difficulty**: Advanced | **Hops**: 2
 
 ```
@@ -447,7 +447,7 @@ GRP-HR-IT-Liaison
 
 ---
 
-### K2 - AddKeyCredentialLink (Shadow Credentials)
+### PKI-Shadow-Credentials-on-DC: AddKeyCredentialLink (Shadow Credentials)
 **Difficulty**: Advanced | **Hops**: 2
 
 ```
@@ -463,30 +463,361 @@ GRP-PKI-Operators
 
 ---
 
+## CATEGORY L: Object Control Without Domain Admin
+
+These paths represent realistic misconfigurations where users or groups control other AD objects -- users, groups, computers, OUs -- without necessarily leading to Domain Admin. In a real environment, these are the most numerous type of finding.
+
+### HR-Manager-Controls-IT-Users: HR Manager Controls IT User Accounts
+**Difficulty**: Common | **Hops**: 1
+
+```
+n.williams (HR Manager)
+  --[MemberOf]--> GRP-HR-Managers
+  --[GenericAll]--> Users in OU=IT Department
+```
+
+**Narrative**: HR was delegated full control over the IT Department OU so they could manage employee lifecycle (onboarding/offboarding). This means any HR manager can reset passwords, modify group memberships, and set SPNs on IT staff accounts -- including admin accounts stored in the wrong OU.
+
+---
+
+### Finance-GenericWrite-PayrollServer: Finance Analyst Controls Payroll Server
+**Difficulty**: Common | **Hops**: 2
+
+```
+v.hernandez (Finance Analyst)
+  --[MemberOf]--> GRP-Finance-Users
+  --[MemberOf]--> GRP-Payroll-Access     (nested)
+  --[GenericWrite]--> APP-PAYROLL-01
+
+(GenericWrite enables setting RBCD, modifying attributes)
+  --> Potential full control of payroll application server
+```
+
+**Narrative**: The Payroll-Access group was granted GenericWrite so the finance team could "manage access" to the payroll application. GenericWrite on a computer enables writing the RBCD attribute.
+
+---
+
+### Developer-Owns-PromotedProdServer: Developer Owns Test Servers and Forgotten Prod Server
+**Difficulty**: Common | **Hops**: 1
+
+```
+h.yamamoto (Senior Developer)
+  --[Owns]--> DVLP-COREBANK-01 (dev server, intended)
+  --[Owns]--> DVLP-COREBANK-02 (test server, intended)
+  --[Owns]--> APP-STAGING-01   (staging, was "temporary")
+  --[GenericAll]--> APP-PAYMENT-01  <-- MISCONFIGURATION: prod server
+
+(Developer created the staging server which later became production)
+```
+
+**Narrative**: During a project, a developer set up a staging server that was later promoted to production. The developer retained ownership and was also granted GenericAll on the production payment server "because they know the application."
+
+---
+
+### BranchManager-Resets-ATM-ServiceAccount: Branch Manager Resets All Branch User Passwords
+**Difficulty**: Common | **Hops**: 1
+
+```
+g.thompson (Branch Manager, BR1)
+  --[MemberOf]--> GRP-Branch-Managers-BR1
+  --[ForceChangePassword]--> All users in OU=BR1 Users (~300 users)
+  --[ForceChangePassword]--> svc_branch_atm (ATM service account in same OU)
+```
+
+**Narrative**: Branch managers were delegated password reset to handle locked-out tellers. The delegation covers all users in the branch OU, including the ATM service account that was placed there instead of in the service accounts OU.
+
+---
+
+### Helpdesk-AdminTo-All-Workstations: Helpdesk L1 Controls All Workstations
+**Difficulty**: Common | **Hops**: 1
+
+```
+GRP-Helpdesk-L1 (15 members)
+  --[AdminTo]--> All computers in OU=HQ Workstations (~1,200 machines)
+  --[AdminTo]--> All computers in OU=Branch Workstations (~1,400 machines)
+  --[ReadLAPSPassword]--> All above workstations
+  --[GenericAll]--> All computers in OU=Kiosk Terminals (~200 machines)
+```
+
+**Narrative**: Standard helpdesk delegation, but the sheer scope of control (2,800 machines) means any compromised L1 helpdesk account is a catastrophic lateral movement opportunity.
+
+---
+
+### DBA-Groups-Reset-BusinessUser-Passwords: DBA Group Controls All Database Servers and Their Service Accounts
+**Difficulty**: Moderate | **Hops**: 1
+
+```
+GRP-Oracle-Admins (5 members)
+  --[AdminTo]--> ORA-TRADING-01, ORA-RISK-01, ORA-WAREHOUSE-01
+  --[GenericAll]--> svc_oracle_backup, svc_oracle_finance, svc_oracle_trading
+  --[ForceChangePassword]--> Users in OU=Finance (M01 misconfiguration)
+
+GRP-Server-SQL-Admins (8 members)
+  --[AdminTo]--> SQL-COREBANK-01, SQL-TRADING-01, SQL-REPORTING-01, SQL-RISK-01
+  --[GenericAll]--> svc_sqlserver_reporting, svc_sql_corebank, svc_sql_risk
+  --[ForceChangePassword]--> Users in OU=Human Resources (M01 misconfiguration)
+```
+
+**Narrative**: DBA groups legitimately control their database servers and service accounts. But the added ForceChangePassword over business user OUs (M01) expands their blast radius into business users -- which is detectable by name analysis.
+
+---
+
+### AppManager-Controls-AllAppServers: Application Owner Controls Multiple Unrelated Servers
+**Difficulty**: Moderate | **Hops**: 2
+
+```
+t.garcia (Application Manager)
+  --[MemberOf]--> GRP-App-Owners
+  --[GenericAll]--> APP-PAYMENT-01
+  --[GenericAll]--> APP-SHAREPOINT-01
+  --[GenericAll]--> WEB-PORTAL-01
+  --[GenericAll]--> WEB-MARKETING-01
+  --[WriteDacl]--> GRP-App-Support
+
+(App Manager can modify App-Support group ACLs, granting themselves or others any right)
+```
+
+**Narrative**: Over time, the application manager role accumulated GenericAll over every application server as new apps were deployed. This person controls the entire Tier 1 application layer. The WriteDACL on App-Support is from when they set up the support team's access.
+
+---
+
+### Splunk-Contractor-to-Monitoring-Infra: Contractor Controls Monitoring Infrastructure
+**Difficulty**: Moderate | **Hops**: 2
+
+```
+ext_splunk_jdoe (Splunk vendor contractor)
+  --[MemberOf]--> GRP-Vendor-Monitoring
+  --[AdminTo]--> MGMT-SIEM-01
+  --[AdminTo]--> MGMT-SYSLOG-01
+  --[GenericWrite]--> MGMT-SCCM-01
+
+MGMT-SIEM-01
+  --[HasSession]--> svc_monitoring_prod (which is in GRP-Helpdesk-L2, M05)
+```
+
+**Narrative**: The Splunk vendor has admin access to monitoring servers, which is expected. But the monitoring service account on that server has helpdesk L2 permissions, creating a hidden chain from an external contractor to password reset capability.
+
+---
+
+### SCCM-PushAccount-GenericAll-Servers: Service Account Cross-Control
+**Difficulty**: Moderate | **Hops**: 1
+
+```
+svc_sccm_push
+  --[GenericAll]--> All computers in OU=Workstations (~2,600 machines)
+  --[GenericAll]--> All computers in OU=Servers    <-- MISCONFIGURATION
+
+svc_monitoring_prod
+  --[MemberOf]--> GRP-Helpdesk-L2
+  --[ForceChangePassword]--> Users in OU=Corporate Users (via Helpdesk delegation)
+
+svc_backup_agent
+  --[MemberOf]--> GRP-VPN-FullAccess
+  --[AllowedToDelegate]--> CIFS/DC-HQ-01.MERIDIAN.LOCAL
+  --[GenericAll]--> FS-HQ-01, FS-BR1-01, BKP-HQ-01, BKP-DR-01
+```
+
+**Narrative**: Service accounts accumulate broad control over infrastructure. The SCCM push account has GenericAll on all machines (intended for workstations, accidentally applied to servers too). Each service account is a high-value target because of its lateral reach.
+
+---
+
+### ITDirector-Owns-Contractors-and-SVCs: User Owns Other Users (Forgotten Creator Rights)
+**Difficulty**: Advanced | **Hops**: 1
+
+```
+j.morrison (IT Director)
+  --[Owns]--> ext_accenture_rsingh
+  --[Owns]--> ext_accenture_plee
+  --[Owns]--> ext_cognizant_agarwal
+  --[Owns]--> tmp_migration2024
+  --[Owns]--> svc_adconnect_old
+
+(IT Director created these accounts manually; ownership was never transferred)
+```
+
+**Narrative**: The IT Director personally created multiple contractor and service accounts over the years. As creator, they are the default owner. This gives implicit WriteDACL over all of these objects, including the stale DCSync-capable svc_adconnect_old.
+
+---
+
+### ITOps-Controls-Support-and-Backup-Groups: Group Controls Other Groups (ACL Inheritance)
+**Difficulty**: Advanced | **Hops**: 2
+
+```
+GRP-IT-Operations
+  --[GenericWrite]--> GRP-App-Support
+  --[GenericWrite]--> GRP-Database-ReadAccess
+  --[GenericAll]--> GRP-Backup-Operators
+
+GRP-Backup-Operators
+  --[AdminTo]--> BKP-HQ-01, BKP-DR-01
+  --[GenericAll]--> svc_backup_agent
+```
+
+**Narrative**: IT Operations was granted write access to support and backup groups to manage team rotations. Through GRP-Backup-Operators, they effectively control the backup infrastructure, including the service account with constrained delegation to the DC.
+
+---
+
+## CATEGORY M: GPO Attack Paths (Expanded)
+
+### Developers-WriteDACL-SoftwareDeployGPO: Developer Group WriteDACL on Software Deployment GPO
+**Difficulty**: Moderate | **Hops**: 2
+
+```
+GRP-Dev-Users (~40 members)
+  --[WriteDacl]--> GPO-APP-SoftwareDeploy
+
+GPO-APP-SoftwareDeploy
+  --[GPLink]--> OU=Developer Workstations (~200 machines)
+  --[GPLink]--> OU=HQ Workstations (~1,200 machines)
+```
+
+**Narrative**: Developers were given WriteDACL on the software deployment GPO to manage package deployment in their pipeline. But the GPO is linked to both dev AND HQ workstations -- modifying it gives code execution on 1,400 machines.
+
+---
+
+### FinanceAdmins-Write-FinanceSoftwareGPO: Finance Group GenericWrite on Finance GPO
+**Difficulty**: Moderate | **Hops**: 2
+
+```
+GRP-Finance-Admins (3 members, including CFO c.whitfield)
+  --[GenericWrite]--> GPO-APP-FinanceSoftware
+
+GPO-APP-FinanceSoftware
+  --[GPLink]--> OU=Finance (~400 user machines)
+```
+
+**Narrative**: Finance admins manage their own software deployment GPO for Bloomberg terminals and accounting tools. GenericWrite means they can add startup scripts that execute on all 400 Finance department machines.
+
+---
+
+### NetworkVendor-Writes-VPNConfigGPO: Vendor Group Write Access on VPN GPO
+**Difficulty**: Advanced | **Hops**: 3
+
+```
+ext_paloalto_mwilson (Palo Alto vendor)
+  --[MemberOf]--> GRP-Vendor-Network
+  --[GenericWrite]--> GPO-SEC-VPNConfig
+
+GPO-SEC-VPNConfig
+  --[GPLink]--> OU=HQ Workstations
+  --[GPLink]--> OU=Branch Workstations
+```
+
+**Narrative**: The network vendor was granted write access to the VPN configuration GPO to push client updates. This GPO applies to all workstations across the company. An external vendor can modify the GPO to execute arbitrary code on ~2,600 machines.
+
+---
+
+### Helpdesk-WriteOwner-PasswordPolicyGPO: Helpdesk Owns Password Policy GPO
+**Difficulty**: Moderate | **Hops**: 2
+
+```
+GRP-Helpdesk-L2
+  --[WriteOwner]--> GPO-SEC-PasswordPolicy
+
+GPO-SEC-PasswordPolicy
+  --[GPLink]--> DC=MERIDIAN,DC=LOCAL (domain root)
+
+(Change ownership → WriteDACL → modify GPO)
+  --> Weaken domain password policy
+  --> Or add logon script at domain level (all machines)
+```
+
+**Narrative**: Helpdesk L2 was granted WriteOwner on the password policy GPO so they could "adjust lockout settings during incidents." The GPO is linked to the domain root, affecting every object in the domain.
+
+---
+
+### SCCM-Admins-FullControl-HardeningGPO: SCCM Admin Writes to Workstation Security GPO
+**Difficulty**: Common | **Hops**: 2
+
+```
+GRP-SCCM-Admins (4 members)
+  --[GenericAll]--> GPO-SEC-WorkstationHardening
+
+GPO-SEC-WorkstationHardening
+  --[GPLink]--> OU=HQ Workstations
+  --[GPLink]--> OU=Branch Workstations
+  --[GPLink]--> OU=Kiosk Terminals
+```
+
+**Narrative**: SCCM admins have full control over the workstation hardening GPO to manage security baselines. This covers all workstations and kiosks (~2,800 machines). Modifying this GPO gives code execution across the entire Tier 2.
+
+---
+
+### OrphanedDA-GenericWrite-DCLogonBannerGPO: Orphaned Write Rights on DC Logon Banner GPO
+**Difficulty**: Advanced | **Hops**: 3
+
+```
+m.petrov (regular user, adminCount orphan from M12)
+  --[GenericWrite]--> GPO-SEC-DCLogonBanner
+
+GPO-SEC-DCLogonBanner
+  --[GPLink]--> OU=Domain Controllers
+
+(m.petrov was granted GenericWrite when they were a DA; AdminSDHolder 
+cleaned the user's ACLs but NOT the ACLs on the GPO)
+```
+
+**Narrative**: m.petrov was formerly a Domain Admin. When removed, AdminSDHolder cleaned inherited permissions on the user object but the explicit ACE they had on the DC logon banner GPO was never cleaned up. A regular user has write access to a GPO that applies to all DCs.
+
+---
+
 ## Attack Path Summary Matrix
 
-| ID | Name | Difficulty | Hops | Key Edge | Target |
-|---|---|---|---|---|---|
-| A1 | Kerberoast SVC to DA | Common | 3 | AdminTo, HasSession, MemberOf | Domain Admin |
-| A2 | Kerberoast IIS SPN | Common | 2 | GenericAll, HasSession | Server Admin |
-| B1 | Helpdesk Reset Executive | Common | 2 | ForceChangePassword | Executive Acct |
-| B2 | WriteDACL Nested Groups | Moderate | 4 | WriteDacl, GenericAll | Tier 0 |
-| B3 | Orphaned Object Owner | Moderate | 3 | Owns, WriteDacl | SQL Servers |
-| B4 | WriteOwner GPO to DC | Advanced | 4 | WriteOwner, GPLink | Domain Admin |
-| C1 | Unconstrained Delegation | Common | 2 | TGT Capture | Domain Admin |
-| C2 | Constrained Deleg to DC | Moderate | 2 | AllowedToDelegate | DC CIFS |
-| C3 | RBCD via MAQ | Advanced | 3 | GenericWrite, AllowedToAct | Prod Server |
-| D1 | Deep Group Nesting | Moderate | 5 | MemberOf (nested) | Builtin Admin |
-| D2 | Circular Nesting | Advanced | N/A | MemberOf (circular) | Privilege Merge |
-| E1 | ESC1 Cert Template | Moderate | 2 | Enroll | Domain Admin |
-| E2 | ESC4 Template ACL | Advanced | 3 | WriteDacl on Template | Domain Admin |
-| F1 | Session Hop Chain | Common | 3 | HasSession, AdminTo | Domain Admin |
-| F2 | RDP Lateral Movement | Common | 3 | CanRDP, HasSession | SQL Servers |
-| G1 | Orphaned DCSync Rights | Moderate | 1 | GetChanges | Domain |
-| G2 | DCSync via Group Chain | Advanced | 3 | GenericAll, GetChanges | Domain |
-| H1 | GPO Write to DC OU | Moderate | 2 | GenericWrite, GPLink | Domain Admin |
-| H2 | GPO Creator Ownership | Advanced | 2 | Owns, GPLink | Kiosks/Branch |
-| I1 | SID History Legacy | Advanced | 1 | HasSIDHistory | Cross-Domain DA |
-| J1 | LAPS Over-Delegation | Common | 2 | ReadLAPSPassword | Servers |
-| K1 | WriteAccountRestrictions | Advanced | 2 | WriteAccountRestrictions | RBCD |
-| K2 | Shadow Credentials DC | Advanced | 2 | AddKeyCredentialLink | Domain Admin |
+### By Target Type
+
+#### Paths to Domain Admin (13 paths, ~15 named users, ~350+ via group membership)
+
+| Path Name | Entry Point(s) | Hops | Method |
+|---|---|---|---|
+| Kerberoast-SQL-to-DA | j.patel, GRP-Helpdesk-L1 | 3 | Kerberoast → session harvest |
+| SharePoint-WriteDACL-to-Tier0 | s.okafor, GRP-Marketing-Users | 4 | WriteDACL nesting → Tier 0 |
+| SecurityTeam-WriteOwner-AuditGPO-to-DA | l.fernandez, GRP-IT-Security | 4 | WriteOwner GPO → DC code exec |
+| FileServer-Unconstrained-Delegation | Admins of FS-HQ-01 | 2 | Unconstrained delegation TGT capture |
+| Backup-Constrained-Delegation-to-DC | svc_backup_agent | 2 | Constrained delegation to DC CIFS |
+| Operations-Deep-Nesting-to-BuiltinAdmin | r.martinez, GRP-Operations-Managers | 5 | Deep nesting → BUILTIN\Admins |
+| CertTemplate-ESC1-SAN-Abuse | GRP-IT-Users (~250 users) | 2 | ESC1 cert template SAN |
+| CertTemplate-ESC4-WriteDACL | k.tanaka, GRP-Dev-Users | 3 | ESC4 template WriteDACL → PKINIT |
+| Workstation-Session-Hop-to-DA | a.brooks, GRP-Workstation-Admins-HQ | 3 | Session hopping workstations |
+| Stale-ADConnect-DCSync | svc_adconnect_old | 1 | Orphaned DCSync |
+| Contractor-Group-Chain-to-DCSync | ext_accenture_rsingh | 3 | Group chain → DCSync |
+| ITOps-GPO-Write-to-DC-OU | GRP-IT-Operations | 2 | GPO GenericWrite → DC OU |
+| PKI-Shadow-Credentials-on-DC | GRP-PKI-Operators | 2 | Shadow credentials on DC |
+
+#### Paths to Object Control Without DA (20 paths)
+
+| Path Name | Entry Point(s) | Target Object(s) | Type |
+|---|---|---|---|
+| Kerberoast-IIS-to-WebServer | Any auth user → svc_iis_portal | WEB-PORTAL-01, GRP-IT-Users | Server, Group |
+| Helpdesk-Resets-CFO-Password | a.johnson, GRP-Helpdesk-L2 | c.whitfield (CFO), OU=Finance | User, OU |
+| Stale-TmpAccount-Owns-SQLAdmins | tmp_migration2024 | GRP-Server-SQL-Admins, SQL servers | Group, Servers |
+| Developer-RBCD-PaymentServer | e.singh, GRP-Dev-Users | APP-PAYMENT-01 | Server |
+| RDP-Branch-Lateral-to-SQL | p.nguyen, GRP-Helpdesk-L1 | SQL-COREBANK-01 | Server |
+| Contractor-Owns-Kiosk-GPO | b.rossi | GPO-APP-BranchKiosk, 200 kiosks | GPO, Computers |
+| SIDHistory-CrossDomain-Escalation | migrated_admin | Cross-domain objects | Various |
+| Helpdesk-LAPS-Read-on-Servers | GRP-Helpdesk-L1 | All servers (LAPS) | Servers |
+| HR-Liaison-RBCD-on-HRServers | GRP-HR-IT-Liaison | HR servers, employee PII | Servers |
+| HR-Manager-Controls-IT-Users | n.williams, GRP-HR-Managers | Users in OU=IT Department | Users |
+| Finance-GenericWrite-PayrollServer | v.hernandez, GRP-Finance-Users | APP-PAYROLL-01 | Server |
+| Developer-Owns-PromotedProdServer | h.yamamoto | APP-PAYMENT-01, dev servers | Servers |
+| BranchManager-Resets-ATM-ServiceAccount | g.thompson, GRP-Branch-Managers-BR1 | 300 branch users + svc_branch_atm | Users, SVC |
+| Helpdesk-AdminTo-All-Workstations | GRP-Helpdesk-L1 (15 users) | 2,800 workstations | Computers |
+| DBA-Groups-Reset-BusinessUser-Passwords | GRP-Oracle-Admins, GRP-Server-SQL-Admins | DB servers + Finance/HR users | Servers, Users |
+| AppManager-Controls-AllAppServers | t.garcia, GRP-App-Owners | 4 app/web servers + GRP-App-Support | Servers, Group |
+| Splunk-Contractor-to-Monitoring-Infra | ext_splunk_jdoe | SIEM, SYSLOG, SCCM servers | Servers |
+| SCCM-PushAccount-GenericAll-Servers | svc_sccm_push | All workstations + servers | Computers |
+| ITDirector-Owns-Contractors-and-SVCs | j.morrison | 5 contractor/svc/tmp accounts | Users |
+| ITOps-Controls-Support-and-Backup-Groups | GRP-IT-Operations | GRP-App-Support, GRP-Backup-Operators | Groups |
+
+#### Paths to GPOs (9 paths)
+
+| Path Name | Entry Point(s) | Target GPO | GPO Scope |
+|---|---|---|---|
+| SecurityTeam-WriteOwner-AuditGPO | GRP-IT-Security | GPO-SEC-AuditPolicy | OU=Tier 0 (DCs) |
+| ITOps-GenericWrite-DC-DeployGPO | GRP-IT-Operations | GPO-Tier0-SoftwareDeployment | OU=Domain Controllers |
+| Contractor-Owns-Kiosk-GPO | b.rossi (disabled) | GPO-APP-BranchKiosk | OU=Kiosk Terminals |
+| Developers-WriteDACL-SoftwareDeployGPO | GRP-Dev-Users (~40) | GPO-APP-SoftwareDeploy | Dev + HQ Workstations |
+| FinanceAdmins-Write-FinanceSoftwareGPO | GRP-Finance-Admins (3) | GPO-APP-FinanceSoftware | OU=Finance |
+| NetworkVendor-Writes-VPNConfigGPO | ext_paloalto_mwilson | GPO-SEC-VPNConfig | All Workstations |
+| Helpdesk-WriteOwner-PasswordPolicyGPO | GRP-Helpdesk-L2 | GPO-SEC-PasswordPolicy | Domain Root |
+| SCCM-Admins-FullControl-HardeningGPO | GRP-SCCM-Admins (4) | GPO-SEC-WorkstationHardening | All Workstations + Kiosks |
+| OrphanedDA-GenericWrite-DCLogonBannerGPO | m.petrov (regular user!) | GPO-SEC-DCLogonBanner | OU=Domain Controllers |

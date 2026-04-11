@@ -205,6 +205,47 @@ Mapping how misconfigurations compound across the environment:
 
 ---
 
+### M15 - GPO Write Rights Over-Delegation
+
+| Principal | Right | GPO Target | GPO Scope | Why It's Wrong |
+|---|---|---|---|---|
+| `GRP-Dev-Users` | `WriteDacl` | `GPO-APP-SoftwareDeploy` | Dev + HQ Workstations (1,400 machines) | Devs controlling software deployment across all HQ workstations |
+| `GRP-Finance-Admins` | `GenericWrite` | `GPO-APP-FinanceSoftware` | OU=Finance (400 machines) | Finance admins can inject startup scripts on all finance workstations |
+| `ext_paloalto_mwilson` (vendor) | `GenericWrite` | `GPO-SEC-VPNConfig` | All workstations (2,600 machines) | External vendor can modify GPO affecting entire workforce |
+| `GRP-Helpdesk-L2` | `WriteOwner` | `GPO-SEC-PasswordPolicy` | Domain Root (all objects) | Helpdesk can take ownership of domain-level password policy |
+| `GRP-SCCM-Admins` | `GenericAll` | `GPO-SEC-WorkstationHardening` | All workstations + kiosks (2,800 machines) | SCCM team has full GPO control over entire Tier 2 |
+| `m.petrov` (regular user!) | `GenericWrite` | `GPO-SEC-DCLogonBanner` | OU=Domain Controllers | Orphaned ACE: former DA has write to GPO linked to DCs |
+
+---
+
+### M16 - HR Over-Delegation to IT OU
+
+| Principal | Right | Target | Why It's Wrong |
+|---|---|---|---|
+| `GRP-HR-Managers` | `GenericAll` | Users in `OU=IT Department` | HR managing IT user lifecycle has full control over IT staff accounts, including setting SPNs, modifying memberships |
+
+---
+
+### M17 - Object Ownership Never Transferred
+
+| Owner | Owned Objects | Why It's Wrong |
+|---|---|---|
+| `j.morrison` (IT Director) | `ext_accenture_rsingh`, `ext_accenture_plee`, `ext_cognizant_agarwal`, `tmp_migration2024`, `svc_adconnect_old` | One user implicitly controls 5 sensitive accounts via creator ownership |
+| `h.yamamoto` (Developer) | `DVLP-COREBANK-01`, `DVLP-COREBANK-02`, `APP-STAGING-01` | Developer owns servers that were promoted from staging to production |
+| `GRP-IT-Operations` | `GRP-App-Support`, `GRP-Database-ReadAccess` | IT Ops controls other groups' ACLs via GenericWrite |
+
+---
+
+### M18 - Service Account Blast Radius
+
+| Account | Control Scope | Why It's Wrong |
+|---|---|---|
+| `svc_sccm_push` | `GenericAll` over all workstations AND all servers | SCCM push account should only target workstations, not servers |
+| `svc_monitoring_prod` | `ForceChangePassword` over all corporate users (via GRP-Helpdesk-L2) | Monitoring agent can reset business user passwords |
+| `svc_backup_agent` | `GenericAll` over all file/backup servers + constrained deleg to DC | Backup account has control from file servers to domain controllers |
+
+---
+
 ## Detection Guidance Notes
 
 For each misconfiguration, the dataset should enable defenders to detect the issue through:

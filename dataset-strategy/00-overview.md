@@ -38,11 +38,15 @@ Create a realistic Active Directory dataset in SharpHound output format that sim
 | Total users | ~2,700 |
 | Total computers | ~3,200 |
 | Total groups | ~350 |
-| Total attack paths | 23 |
-| Attack path categories | 11 |
-| Misconfiguration types | 14 |
+| Total attack paths | 42 |
+| -- Paths to Domain Admin | 13 |
+| -- Paths to object control (no DA) | 20 |
+| -- Paths to GPOs | 9 |
+| Attack path categories | 13 |
+| Misconfiguration types | 18 |
+| Named users with path to DA | ~15 individuals |
+| Users with path to DA via groups | ~350+ |
 | Hops range | 1 to 5+ |
-| Difficulty distribution | 7 Common, 8 Moderate, 8 Advanced |
 
 ---
 
@@ -50,17 +54,19 @@ Create a realistic Active Directory dataset in SharpHound output format that sim
 
 | Category | Paths | Key Techniques |
 |---|---|---|
-| A: Kerberoasting | 2 | SPN cracking, service account abuse |
-| B: ACL Abuse | 4 | ForceChangePassword, WriteDACL, WriteOwner, Owns |
-| C: Delegation | 3 | Unconstrained, constrained, RBCD |
-| D: Group Nesting | 2 | Deep nesting, circular nesting |
-| E: AD CS | 2 | ESC1 (SAN), ESC4 (template ACL) |
-| F: Sessions | 2 | Session hopping, RDP lateral movement |
-| G: DCSync | 2 | Orphaned replication rights, group chain to DCSync |
-| H: GPO Abuse | 2 | GPO write to DC OU, creator ownership |
-| I: Trusts/SIDHistory | 1 | Legacy SID history from migration |
-| J: LAPS | 1 | Over-delegated LAPS read rights |
-| K: Shadow Admins | 2 | WriteAccountRestrictions (RBCD), AddKeyCredentialLink |
+| Kerberoasting Chains | 2 | SPN cracking, service account abuse |
+| ACL Abuse Chains | 4 | ForceChangePassword, WriteDACL, WriteOwner, Owns |
+| Delegation Abuse | 3 | Unconstrained, constrained, RBCD |
+| Group Nesting Abuse | 2 | Deep nesting, circular nesting |
+| AD CS Abuse | 2 | ESC1 (SAN), ESC4 (template ACL) |
+| Session Harvesting | 2 | Session hopping, RDP lateral movement |
+| DCSync / Replication | 2 | Orphaned replication rights, group chain to DCSync |
+| GPO Abuse | 8 | GPO write/own on DC OU, workstation, VPN, password policy GPOs |
+| Trusts / SIDHistory | 1 | Legacy SID history from migration |
+| LAPS Abuse | 1 | Over-delegated LAPS read rights |
+| Shadow Admins | 2 | WriteAccountRestrictions, AddKeyCredentialLink |
+| Object Control (no DA) | 11 | User-to-user, user-to-server, group-to-group control |
+| Service Account Blast Radius | 3 | SCCM, monitoring, backup service over-privilege |
 
 ---
 
@@ -70,92 +76,117 @@ Create a realistic Active Directory dataset in SharpHound output format that sim
 
 | samAccountName | Role | Involved In |
 |---|---|---|
-| `j.morrison` / `j.morrison-t0adm` | IT Director | F1 (session on CFO workstation) |
-| `j.patel` | IT Helpdesk | A1 (entry point for Kerberoast chain) |
-| `a.johnson` | Helpdesk L2 | B1 (password reset on CFO) |
-| `s.okafor` | Marketing Analyst | B2 (WriteDACL chain start) |
-| `c.whitfield` | CFO | B1, F1 (target of helpdesk, session hop) |
-| `t.blackwell` | CEO | M03 (helpdesk can reset password) |
-| `l.fernandez` | IT Security Analyst | B4 (WriteOwner on audit GPO) |
-| `m.chen-t1adm` | Tier 1 DBA Admin | A1 (T1 admin in DA) |
-| `r.nakamura-t1adm` | Tier 1 Web Admin | A2, M12 (GenericWrite on IT group) |
-| `d.kowalski-t1adm` | Tier 1 App Admin | B2 (WriteDACL on Tier 0) |
-| `a.brooks` | Helpdesk L1 | F1 (workstation admin, session hop start) |
-| `p.nguyen` | IT Support | F2 (RDP chain) |
-| `m.cohen-t1adm` | Branch IT Admin | F2 (RDP lateral movement) |
-| `r.martinez` | Operations Manager | D1 (deep nesting to BUILTIN\Admins) |
-| `e.singh` | Developer | C3 (GenericWrite for RBCD) |
-| `k.tanaka` | Developer | E2 (WriteDACL on cert template) |
-| `b.rossi` | Former contractor (disabled) | H2 (owns kiosk GPO) |
-| `d.park` | Former DBA (disabled) | M08 (still in Oracle Admins) |
-| `m.petrov` | Regular user | M12 (adminCount orphan) |
+| `j.morrison` / `j.morrison-t0adm` | IT Director | Workstation-Session-Hop-to-DA, ITDirector-Owns-Contractors-and-SVCs |
+| `j.patel` | IT Helpdesk | Kerberoast-SQL-to-DA (entry point) |
+| `a.johnson` | Helpdesk L2 | Helpdesk-Resets-CFO-Password |
+| `s.okafor` | Marketing Analyst | SharePoint-WriteDACL-to-Tier0 (entry point) |
+| `c.whitfield` | CFO | Helpdesk-Resets-CFO-Password, Workstation-Session-Hop-to-DA |
+| `t.blackwell` | CEO | Helpdesk can reset password (misconfiguration) |
+| `l.fernandez` | IT Security Analyst | SecurityTeam-WriteOwner-AuditGPO-to-DA |
+| `m.chen-t1adm` | Tier 1 DBA Admin | Kerberoast-SQL-to-DA (T1 admin in DA) |
+| `r.nakamura-t1adm` | Tier 1 Web Admin | Kerberoast-IIS-to-WebServer, adminCount orphan |
+| `d.kowalski-t1adm` | Tier 1 App Admin | SharePoint-WriteDACL-to-Tier0 |
+| `a.brooks` | Helpdesk L1 | Workstation-Session-Hop-to-DA (entry point) |
+| `p.nguyen` | IT Support | RDP-Branch-Lateral-to-SQL |
+| `m.cohen-t1adm` | Branch IT Admin | RDP-Branch-Lateral-to-SQL |
+| `r.martinez` | Operations Manager | Operations-Deep-Nesting-to-BuiltinAdmin |
+| `e.singh` | Developer | Developer-RBCD-PaymentServer |
+| `k.tanaka` | Developer | CertTemplate-ESC4-WriteDACL |
+| `n.williams` | HR Manager | HR-Manager-Controls-IT-Users |
+| `v.hernandez` | Finance Analyst | Finance-GenericWrite-PayrollServer |
+| `h.yamamoto` | Senior Developer | Developer-Owns-PromotedProdServer |
+| `g.thompson` | Branch Manager BR1 | BranchManager-Resets-ATM-ServiceAccount |
+| `t.garcia` | Application Manager | AppManager-Controls-AllAppServers |
+| `b.rossi` | Former contractor (disabled) | Contractor-Owns-Kiosk-GPO |
+| `d.park` | Former DBA (disabled) | Stale account, still in GRP-Oracle-Admins |
+| `m.petrov` | Regular user | OrphanedDA-GenericWrite-DCLogonBannerGPO, adminCount orphan |
+| `ext_accenture_rsingh` | External Contractor | Contractor-Group-Chain-to-DCSync |
+| `ext_splunk_jdoe` | Splunk Vendor | Splunk-Contractor-to-Monitoring-Infra |
+| `ext_paloalto_mwilson` | Palo Alto Vendor | NetworkVendor-Writes-VPNConfigGPO |
 
 ### Key Service Accounts
 
 | samAccountName | Issue | Path |
 |---|---|---|
-| `svc_sqlserver_reporting` | Kerberoastable, PwdNeverExpires | A1 |
-| `svc_iis_portal` | SPN, PwdNeverExpires | A2 |
-| `svc_backup_agent` | Constrained deleg to DC CIFS, VPN group | C2, M05 |
-| `svc_adconnect_old` | DCSync, stale, enabled | G1 |
-| `svc_corebank_prod` | In SQL Admins group | F2 |
-| `svc_oracle_backup` | PwdNeverExpires, weak | M13 |
-| `svc_monitoring_prod` | In Helpdesk L2 group | M05 |
-| `svc_oracle_finance` | OU=Finance, trigger for M01 | M01 |
-| `svc_exchange_old` | adminCount orphan | M12 |
+| `svc_sqlserver_reporting` | Kerberoastable, PwdNeverExpires | Kerberoast-SQL-to-DA |
+| `svc_iis_portal` | SPN, PwdNeverExpires | Kerberoast-IIS-to-WebServer |
+| `svc_backup_agent` | Constrained deleg to DC CIFS, VPN group | Backup-Constrained-Delegation-to-DC |
+| `svc_adconnect_old` | DCSync, stale, enabled | Stale-ADConnect-DCSync |
+| `svc_corebank_prod` | In SQL Admins group | RDP-Branch-Lateral-to-SQL |
+| `svc_sccm_push` | GenericAll on all workstations AND servers | SCCM-PushAccount-GenericAll-Servers |
+| `svc_monitoring_prod` | In Helpdesk L2 group (can reset passwords) | Splunk-Contractor-to-Monitoring-Infra |
+| `svc_oracle_backup` | PwdNeverExpires, weak | Password weakness |
+| `svc_oracle_finance` | In OU=Finance, trigger for DBA over-delegation | DBA-Groups-Reset-BusinessUser-Passwords |
+| `svc_branch_atm` | In branch OU, resetable by branch manager | BranchManager-Resets-ATM-ServiceAccount |
+| `svc_exchange_old` | adminCount orphan | Stale adminCount |
 
 ### Key Computers
 
 | Name | Role | Path |
 |---|---|---|
-| `DC-HQ-01`, `DC-HQ-02` | Domain Controllers | C2, H1, K2 |
+| `DC-HQ-01`, `DC-HQ-02` | Domain Controllers | Backup-Constrained-Delegation-to-DC, ITOps-GPO-Write-to-DC-OU, PKI-Shadow-Credentials-on-DC |
 | `DC-BR1-01`, `DC-DR-01` | Domain Controllers | Various |
-| `SQL-COREBANK-01` | Core Banking SQL | A1, F2 |
-| `SQL-TRADING-01` | Trading SQL | B3 |
-| `ORA-TRADING-01` | Oracle Trading | B3 |
-| `WEB-PORTAL-01` | Customer Portal IIS | A2 |
-| `APP-PAYMENT-01` | Payment Processing | C3 |
-| `APP-SHAREPOINT-01` | SharePoint | B2 |
-| `APP-BRANCHCORE-01` | Branch Core Banking | F2, M07 |
-| `APP-LEGACY-01` | Unknown legacy app | M09 |
-| `FS-HQ-01` | HQ File Server | C1 (unconstrained deleg) |
-| `BKP-HQ-01` | Backup Server | C2 |
-| `MIB-CA-01` | Certificate Authority | E1, E2 |
-| `WKS-HQ-00142` | Meeting room workstation | F1 |
-| `WKS-HQ-00001` | CFO workstation | F1 |
+| `SQL-COREBANK-01` | Core Banking SQL | Kerberoast-SQL-to-DA, RDP-Branch-Lateral-to-SQL |
+| `SQL-TRADING-01` | Trading SQL | Stale-TmpAccount-Owns-SQLAdmins |
+| `ORA-TRADING-01` | Oracle Trading | Stale-TmpAccount-Owns-SQLAdmins |
+| `WEB-PORTAL-01` | Customer Portal IIS | Kerberoast-IIS-to-WebServer |
+| `WEB-MARKETING-01` | Marketing Website | Marketing-GenericAll (misconfiguration) |
+| `APP-PAYMENT-01` | Payment Processing | Developer-RBCD-PaymentServer, Developer-Owns-PromotedProdServer |
+| `APP-PAYROLL-01` | Payroll Application | Finance-GenericWrite-PayrollServer |
+| `APP-SHAREPOINT-01` | SharePoint | SharePoint-WriteDACL-to-Tier0 |
+| `APP-BRANCHCORE-01` | Branch Core Banking | RDP-Branch-Lateral-to-SQL |
+| `APP-LEGACY-01` | Unknown legacy app | Unconstrained delegation |
+| `FS-HQ-01` | HQ File Server | FileServer-Unconstrained-Delegation |
+| `BKP-HQ-01` | Backup Server | ITOps-Controls-Support-and-Backup-Groups |
+| `MIB-CA-01` | Certificate Authority | CertTemplate-ESC1-SAN-Abuse, CertTemplate-ESC4-WriteDACL |
+| `MGMT-SIEM-01` | SIEM Server | Splunk-Contractor-to-Monitoring-Infra |
+| `MGMT-SCCM-01` | SCCM Server | Splunk-Contractor-to-Monitoring-Infra |
+| `WKS-HQ-00142` | Meeting room workstation | Workstation-Session-Hop-to-DA |
+| `WKS-HQ-00001` | CFO workstation | Workstation-Session-Hop-to-DA |
 
 ### Key Groups
 
 | Name | Purpose | Path |
 |---|---|---|
-| `GRP-Helpdesk-L1` | Helpdesk tier 1 | B1, F1, J1, M03 |
-| `GRP-Helpdesk-L2` | Helpdesk tier 2 | B1, M03, M05 |
-| `GRP-Server-SQL-Admins` | SQL Server admins | A1, B3 |
-| `GRP-Oracle-Admins` | Oracle DB admins | M01 |
-| `GRP-IT-Users` | All IT staff | E1 |
-| `GRP-IT-Security` | Security team | B4, M06 |
-| `GRP-IT-Operations` | IT Ops | D2, H1 |
-| `GRP-Marketing-Users` | Marketing staff | B2, M02 |
-| `GRP-SharePoint-Contributors` | SharePoint contrib | B2 |
-| `GRP-SharePoint-Admins` | SharePoint admin | B2 |
-| `GRP-Server-Web-Admins` | Web server admins | A2 |
-| `GRP-Server-App-Admins` | App server admins | B2 |
-| `GRP-Branch-Admins` | Branch office admins | D1, M07 |
-| `GRP-ATM-Management` | ATM managers | D1, M07 |
-| `GRP-Server-Operations` | Server ops | D1 |
-| `GRP-Server-All-Admins` | All server admins | D1 |
-| `GRP-Dev-Users` | Developers | C3, E2 |
-| `GRP-Workstation-Admins-HQ` | HQ workstation admins | F1 |
-| `GRP-Vendor-IT-Support` | External vendor IT | G2, M04 |
-| `GRP-AD-Monitoring` | AD monitoring | G2 |
-| `GRP-Directory-Replication` | Custom DCSync group | G2 |
-| `GRP-PKI-Operators` | PKI ops | K2 |
-| `GRP-HR-IT-Liaison` | HR IT liaisons | K1 |
-| `GRP-Executives` | C-suite | B1, F1 |
-| `GRP-Finance-Admins` | Finance admin | B1 |
-| `GRP-VPN-FullAccess` | VPN full access | M05 |
-| `GRP-App-Support` | App support | D2 (circular) |
-| `GRP-Database-ReadAccess` | DB read access | D2 (circular) |
+| `GRP-Helpdesk-L1` | Helpdesk tier 1 | Helpdesk-Resets-CFO-Password, Workstation-Session-Hop-to-DA, Helpdesk-LAPS-Read-on-Servers, Helpdesk-AdminTo-All-Workstations |
+| `GRP-Helpdesk-L2` | Helpdesk tier 2 | Helpdesk-Resets-CFO-Password, Helpdesk-WriteOwner-PasswordPolicyGPO |
+| `GRP-Server-SQL-Admins` | SQL Server admins | Kerberoast-SQL-to-DA, Stale-TmpAccount-Owns-SQLAdmins |
+| `GRP-Oracle-Admins` | Oracle DB admins | DBA-Groups-Reset-BusinessUser-Passwords |
+| `GRP-IT-Users` | All IT staff (~250) | CertTemplate-ESC1-SAN-Abuse |
+| `GRP-IT-Security` | Security team | SecurityTeam-WriteOwner-AuditGPO-to-DA |
+| `GRP-IT-Operations` | IT Ops | ITOps-GPO-Write-to-DC-OU, AppSupport-DBAccess-ITOps-Circular-Nesting, ITOps-Controls-Support-and-Backup-Groups |
+| `GRP-Marketing-Users` | Marketing staff | SharePoint-WriteDACL-to-Tier0 |
+| `GRP-Dev-Users` | Developers (~40) | Developer-RBCD-PaymentServer, CertTemplate-ESC4-WriteDACL, Developers-WriteDACL-SoftwareDeployGPO |
+| `GRP-Finance-Admins` | Finance admin (3) | Helpdesk-Resets-CFO-Password, FinanceAdmins-Write-FinanceSoftwareGPO |
+| `GRP-Branch-Admins` | Branch office admins | Operations-Deep-Nesting-to-BuiltinAdmin |
+| `GRP-Branch-Managers-BR1` | Branch managers | BranchManager-Resets-ATM-ServiceAccount |
+| `GRP-HR-Managers` | HR managers | HR-Manager-Controls-IT-Users |
+| `GRP-App-Owners` | Application managers | AppManager-Controls-AllAppServers |
+| `GRP-SCCM-Admins` | SCCM admins (4) | SCCM-Admins-FullControl-HardeningGPO |
+| `GRP-Vendor-IT-Support` | External vendor IT | Contractor-Group-Chain-to-DCSync |
+| `GRP-Vendor-Network` | Network vendor | NetworkVendor-Writes-VPNConfigGPO |
+| `GRP-Vendor-Monitoring` | Monitoring vendor | Splunk-Contractor-to-Monitoring-Infra |
+| `GRP-PKI-Operators` | PKI ops | PKI-Shadow-Credentials-on-DC |
+| `GRP-HR-IT-Liaison` | HR IT liaisons | HR-Liaison-RBCD-on-HRServers |
+| `GRP-Workstation-Admins-HQ` | HQ workstation admins | Workstation-Session-Hop-to-DA |
+| `GRP-App-Support` | App support | AppSupport-DBAccess-ITOps-Circular-Nesting |
+| `GRP-Database-ReadAccess` | DB read access | AppSupport-DBAccess-ITOps-Circular-Nesting |
+| `GRP-Backup-Operators` | Backup operators | ITOps-Controls-Support-and-Backup-Groups |
+| `GRP-Directory-Replication` | Custom DCSync group | Contractor-Group-Chain-to-DCSync |
+
+### Key GPOs (Attack Path Targets)
+
+| Name | Linked To | Attacked Via |
+|---|---|---|
+| `GPO-SEC-AuditPolicy` | OU=Tier 0 (DCs) | SecurityTeam-WriteOwner-AuditGPO-to-DA |
+| `GPO-Tier0-SoftwareDeployment` | OU=Domain Controllers | ITOps-GPO-Write-to-DC-OU |
+| `GPO-APP-BranchKiosk` | OU=Kiosk Terminals | Contractor-Owns-Kiosk-GPO |
+| `GPO-APP-SoftwareDeploy` | Dev + HQ Workstations | Developers-WriteDACL-SoftwareDeployGPO |
+| `GPO-APP-FinanceSoftware` | OU=Finance | FinanceAdmins-Write-FinanceSoftwareGPO |
+| `GPO-SEC-VPNConfig` | All Workstations | NetworkVendor-Writes-VPNConfigGPO |
+| `GPO-SEC-PasswordPolicy` | Domain Root | Helpdesk-WriteOwner-PasswordPolicyGPO |
+| `GPO-SEC-WorkstationHardening` | All Workstations + Kiosks | SCCM-Admins-FullControl-HardeningGPO |
+| `GPO-SEC-DCLogonBanner` | OU=Domain Controllers | OrphanedDA-GenericWrite-DCLogonBannerGPO |
 
 ---
 
@@ -164,5 +195,5 @@ Create a realistic Active Directory dataset in SharpHound output format that sim
 1. Review and approve this strategy
 2. Build the Python dataset generator (see doc 04, Implementation Approach)
 3. Generate the dataset
-4. Validate all 23 attack paths are traversable in BloodHound CE
+4. Validate all 42 attack paths are traversable in BloodHound CE
 5. Write companion analysis showing how the project's risk scoring notebook detects these paths

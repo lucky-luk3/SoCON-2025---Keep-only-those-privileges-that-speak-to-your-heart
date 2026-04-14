@@ -44,10 +44,28 @@ class ObjectStore:
     """Dictionary-backed collection of ADObject instances.
 
     Lookup by ObjectIdentifier is O(1); iteration in insertion order.
+
+    Structural generators (domain / ous / containers / gpos) additionally
+    register their objects on typed side-indexes so that later phases can
+    resolve e.g. a GPO by its display name without scanning every object.
     """
 
     def __init__(self) -> None:
         self._objects: dict[str, ADObject] = {}
+
+        # Side-indexes populated by the structural generators. Kept as regular
+        # attributes so consumers can do `store.domain.properties[...]` and
+        # `for ou in store.ous.values(): ...` without a second lookup.
+        self.domain: Optional[ADObject] = None
+        self.ous: dict[str, ADObject] = {}
+        self.containers: dict[str, ADObject] = {}
+        self.gpos: dict[str, ADObject] = {}
+
+        # Secondary indexes for name-based lookup. DNs and display names are
+        # stored uppercased / lowercased respectively so callers don't have to
+        # worry about casing.
+        self._ou_dn_index: dict[str, str] = {}           # DN (upper) -> GUID
+        self._gpo_name_index: dict[str, str] = {}        # display name (lower) -> GUID
 
     # ---- Insertion ----
     def add(self, obj: ADObject) -> ADObject:
@@ -90,3 +108,35 @@ class ObjectStore:
         for obj in self._objects.values():
             totals[obj.object_type] = totals.get(obj.object_type, 0) + 1
         return totals
+
+    # ---- Structural side-index registration ----
+    def register_ou(self, obj: ADObject, distinguished_name: str) -> None:
+        """Side-index an already-`add()`-ed OU by GUID and DN.
+
+        DN lookup is case-insensitive; we normalize to upper case.
+        """
+        self.ous[obj.object_identifier] = obj
+        self._ou_dn_index[distinguished_name.upper()] = obj.object_identifier
+
+    def register_container(self, obj: ADObject) -> None:
+        """Side-index an already-`add()`-ed Container by GUID."""
+        self.containers[obj.object_identifier] = obj
+
+    def register_gpo(self, obj: ADObject, display_name: str) -> None:
+        """Side-index an already-`add()`-ed GPO by GUID and display name.
+
+        Display name lookup is case-insensitive; we normalize to lower case.
+        """
+        self.gpos[obj.object_identifier] = obj
+        self._gpo_name_index[display_name.lower()] = obj.object_identifier
+
+    # ---- Structural lookup helpers ----
+    def ou_by_dn(self, distinguished_name: str) -> Optional[ADObject]:
+        """Return the OU whose DN matches (case-insensitive) or None."""
+        guid = self._ou_dn_index.get(distinguished_name.upper())
+        return self._objects.get(guid) if guid else None
+
+    def gpo_by_name(self, display_name: str) -> Optional[ADObject]:
+        """Return the GPO whose display name matches (case-insensitive)."""
+        guid = self._gpo_name_index.get(display_name.lower())
+        return self._objects.get(guid) if guid else None
